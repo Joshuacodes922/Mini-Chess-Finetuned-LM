@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+
+# Large, downloaded training sources and generated artifacts.
+data/raw/
+data/processed/
+models/*
+!models/.gitkeep
+
+data/lichess_db_standard_rated_2014-08.pgn/

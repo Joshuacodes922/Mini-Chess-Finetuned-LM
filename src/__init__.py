@@ -1,0 +1,2 @@
+"""ChessLM application modules."""
+

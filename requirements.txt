@@ -1,0 +1,8 @@
+python-chess>=1.999
+torch>=2.6.0
+transformers>=4.45.0
+peft>=0.13.0
+accelerate>=0.34.0
+bitsandbytes>=0.45.0
+fastapi>=0.115.0
+

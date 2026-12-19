@@ -1,0 +1,19 @@
+[Event "ChessLM sample"]
+[Site "Local"]
+[Date "2026.12.04"]
+[Round "1"]
+[White "Sample White"]
+[Black "Sample Black"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0
+
+[Event "ChessLM sample"]
+[Site "Local"]
+[Date "2026.12.04"]
+[Round "2"]
+[White "Sample White"]
+[Black "Sample Black"]
+[Result "1/2-1/2"]
+
+1. d4 d5 2. c4 e6 1/2-1/2
