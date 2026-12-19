@@ -2,6 +2,26 @@
 
 **ChessLM: Fine-Tuning a Pre-Trained Language Model for AI-Based Chess Playing** is a small college project where a causal language model will learn to predict UCI chess moves from FEN positions. It is deliberately not presented as a professional chess engine.
 
+## Screenshots
+
+### Play interface
+
+![ChessLM play interface](docs/images/chesslm-play-interface.png)
+
+The React interface combines an interactive chessboard with opponent selection, game status, model response details, and move history.
+
+### Opponent model selector
+
+![ChessLM opponent model selector](docs/images/chesslm-model-selector.png)
+
+Choose from the available fine-tuned DistilGPT2 and Qwen2.5-1.5B adapters.
+
+### Game in progress
+
+![ChessLM game in progress](docs/images/chesslm-game-in-progress.png)
+
+During play, the app shows the current position, model-generated move, move history, and any newly generated text.
+
 ## Planned stages
 
 1. **Completed:** convert public PGN game sources into `FEN -> UCI` training examples.
