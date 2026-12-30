@@ -61,6 +61,7 @@ def load_fine_tuned_model(model_dir: str | Path):
         base_model_name,
         local_files_only=True,
         torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+        use_kernels=False,
     )
     model = PeftModel.from_pretrained(base_model, directory)
     model.config.pad_token_id = tokenizer.pad_token_id

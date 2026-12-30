@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from src.model_player import AIResponse, load_fine_tuned_model, model_or_fallback_move
 
 app = FastAPI(title="ChessLM API", version="1.0.0")
-MODEL_DIR = os.environ.get("CHESSLM_MODEL_DIR", "models/chesslm-distilgpt2")
+MODEL_DIR = Path(os.environ.get("CHESSLM_MODEL_DIR", "models/chesslm-qwen2.5-1.5b-qlora"))
 ModelId = Literal["distilgpt2", "distilgpt2-matched", "qwen2.5-1.5b-qlora"]
 MODEL_CATALOG = (
     {
@@ -34,7 +34,7 @@ MODEL_CATALOG = (
     {
         "id": "qwen2.5-1.5b-qlora",
         "name": "Qwen2.5 · 1.5B",
-        "description": "QLoRA · 0.5 epoch",
+        "description": "QLoRA · 3 epochs",
         "directory": Path("models/chesslm-qwen2.5-1.5b-qlora"),
     },
 )

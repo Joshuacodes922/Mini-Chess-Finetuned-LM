@@ -2,6 +2,8 @@
 
 **ChessLM: Fine-Tuning a Pre-Trained Language Model for AI-Based Chess Playing** is a small college project where a causal language model will learn to predict UCI chess moves from FEN positions. It is deliberately not presented as a professional chess engine.
 
+**Published model:** [Heave123/qwen-chess](https://huggingface.co/Heave123/qwen-chess/tree/main)
+
 ## Screenshots
 
 ### Play interface
@@ -21,6 +23,57 @@ Choose from the available fine-tuned DistilGPT2 and Qwen2.5-1.5B adapters.
 ![ChessLM game in progress](docs/images/chesslm-game-in-progress.png)
 
 During play, the app shows the current position, model-generated move, move history, and any newly generated text.
+
+## Installation
+
+Use Python 3.10 or newer, Node.js/npm, and an NVIDIA driver compatible with CUDA for GPU training/inference. Data preparation and tests can run on CPU.
+
+### Python environment
+
+Create and activate the virtual environment from the project root:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+Install a CUDA-enabled PyTorch build (only `torch` is installed here; no torchvision or torchaudio is required), then install the remaining Python packages:
+
+```powershell
+python -m pip install --upgrade "torch>=2.6" --index-url https://download.pytorch.org/whl/cu124
+python -m pip install -r requirements.txt
+```
+
+For CPU-only use, install normal PyTorch instead:
+
+```powershell
+python -m pip install --upgrade "torch>=2.6"
+python -m pip install -r requirements.txt
+```
+
+`requirements.txt` includes the project/runtime and test packages: `python-chess`, PyTorch, Transformers, PEFT, Accelerate, bitsandbytes, FastAPI, Uvicorn, pytest, HTTPX, and safetensors. Pydantic is installed automatically with FastAPI.
+
+Recent Transformers releases may try to load optional Hub kernels automatically. ChessLM disables those kernels explicitly in [train.py](/C:/Users/JoshuaS/Documents/chessLM/train.py) and [src/model_player.py](/C:/Users/JoshuaS/Documents/chessLM/src/model_player.py), so Triton is not required for this project. Do not install Triton solely to work around this traceback unless you intentionally configure and support a separate optional-kernel workflow.
+
+Verify the environment:
+
+```powershell
+python -c "import chess, torch, transformers, peft, accelerate, fastapi, uvicorn, safetensors; print('imports OK'); print('torch', torch.__version__, 'CUDA', torch.cuda.is_available())"
+nvidia-smi
+```
+
+On Windows, `bitsandbytes`/QLoRA support can depend on the installed Python, Windows, and package versions; if QLoRA is unavailable, use the DistilGPT2 LoRA path or a supported Linux/WSL environment. To use only CPU data preparation or tests, bitsandbytes still may need to install successfully because it is in the requirements file.
+
+### Frontend
+
+Install the React/Vite dependencies:
+
+```powershell
+cd frontend
+npm install
+cd ..
+```
 
 ## Planned stages
 
@@ -44,6 +97,8 @@ ChessLM/
 ```
 
 ## Stage 2: prepare training data
+
+Before running this section, complete [Installation](#installation) and make sure `python-chess` is available (`python -c "import chess; print(chess.__version__)"`).
 
 The model does **not** receive PGN. PGN is only a convenient public source of chess games. `prepare_data.py` walks through each game and, before every played move, writes one JSONL record such as:
 
@@ -96,7 +151,7 @@ python -m pip install transformers peft accelerate
 python train.py --data-dir data/processed/lichess_50k --use-lora
 ```
 
-The CUDA 12.1 index may provide a PyTorch build older than the Transformers requirement shown in the warning above. Use the CUDA 12.4 PyTorch index and confirm `torch.__version__` is 2.6 or newer and `PyTorch CUDA` is not `None`. If `torch.cuda.is_available()` remains `False`, run `nvidia-smi` first. If the NVIDIA driver is not shown, update/install the NVIDIA GPU driver and reboot before reinstalling PyTorch. If `nvidia-smi` works but PyTorch does not detect CUDA, make sure PyTorch was installed from the CUDA index above (not the CPU/default package), then restart the terminal and virtual environment.
+Use the CUDA 12.4 PyTorch index and confirm `torch.__version__` is 2.6 or newer and `PyTorch CUDA` is not `None`. If `torch.cuda.is_available()` remains `False`, run `nvidia-smi` first. If the NVIDIA driver is not shown, update/install the NVIDIA GPU driver and reboot before reinstalling PyTorch. If `nvidia-smi` works but PyTorch does not detect CUDA, make sure PyTorch was installed from the CUDA index above (not the CPU/default package), then restart the terminal and virtual environment.
 
 The existing DistilGPT2 adapter remains at `models/chesslm-distilgpt2/`. Its `training_config.json` records its validation loss. Do not treat loss alone as chess strength: use the held-out evaluation described below.
 
@@ -104,18 +159,24 @@ The existing DistilGPT2 adapter remains at `models/chesslm-distilgpt2/`. Its `tr
 
 The QLoRA path is intended for the 6 GB RTX 4050 Laptop GPU in this machine. It loads the base model in 4-bit NF4 with double quantization, uses float16 computation, gradient checkpointing, and LoRA on all eligible linear layers. The example uses rank 8, alpha 16, dropout 0.05, batch size 1, gradient accumulation 16, sequence length 128, learning rate `2e-4`, three epochs, and seed 42. The effective training batch size is 16.
 
+The completed run at `models/chesslm-qwen2.5-1.5b-qlora/` has three epoch checkpoints at steps 2462, 4924, and 7386. Its held-out test evaluation reports exact-match accuracy of 6.49%, with 60.82% model-generated legal moves and 39.18% fallback moves.
+
+The fine-tuned adapter is published on Hugging Face:
+
+- [Heave123/qwen-chess](https://huggingface.co/Heave123/qwen-chess/tree/main)
+
 Install the requirements into the project virtual environment and confirm CUDA is available:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 nvidia-smi
 python -m pip uninstall -y torch
 python -m pip install --upgrade "torch>=2.6" --index-url https://download.pytorch.org/whl/cu124
+python -m pip install -r requirements.txt
 python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'); print('PyTorch CUDA:', torch.version.cuda)"
 ```
 
-The command sequence intentionally removes any CPU-only or too-old PyTorch build and installs a CUDA 12.4 build with PyTorch 2.6 or newer. Do not run `pip install -r requirements.txt` again after the CUDA build unless [requirements.txt](/C:/Users/JoshuaS/Documents/chessLM/requirements.txt) has changed, because a later resolver operation could replace it with a different build. If `nvidia-smi` does not list the RTX 4050 Laptop GPU, fix/update the NVIDIA GPU driver or Windows GPU configuration before troubleshooting PyTorch.
+The command sequence intentionally removes any CPU-only or too-old PyTorch build and installs a CUDA 12.4 build with PyTorch 2.6 or newer, then installs the remaining dependencies. If `nvidia-smi` does not list the RTX 4050 Laptop GPU, fix/update the NVIDIA GPU driver or Windows GPU configuration before troubleshooting PyTorch.
 
 Train the new adapter:
 
@@ -166,7 +227,7 @@ For a research write-up, report the model identifier/revision and license from i
 
 ## React app — play against the fine-tuned model
 
-The React client uses `react-chessboard` for an interactive board; FastAPI runs the Python model and chess rules. Choose among the original DistilGPT2 adapter, the matched 0.5-epoch DistilGPT2 adapter, and the 0.5-epoch Qwen2.5-1.5B QLoRA adapter from the **Opponent model** selector. The selected adapter is loaded on demand, and only one adapter is cached at a time to limit GPU memory use. The first reply after switching models may take longer while it loads. The API validates generated UCI text against `python-chess` before returning it. If no generated candidate is legal, it chooses a random legal fallback and labels it visibly; the fallback is never presented as a model prediction. `CHESSLM_MODEL_DIR` remains available for legacy API requests without a `model_id`.
+The React client uses `react-chessboard` for an interactive board; FastAPI runs the Python model and chess rules. The 3-epoch Qwen2.5-1.5B QLoRA adapter is selected by default, with the original DistilGPT2 adapter and the matched 0.5-epoch DistilGPT2 adapter also available in the **Opponent model** selector. The selected adapter is loaded on demand, and only one adapter is cached at a time to limit GPU memory use. The first reply after switching models may take longer while it loads. The API validates generated UCI text against `python-chess` before returning it. If no generated candidate is legal, it chooses a random legal fallback and labels it visibly; the fallback is never presented as a model prediction. `CHESSLM_MODEL_DIR` remains available for legacy API requests without a `model_id` and otherwise defaults to the 3-epoch Qwen adapter.
 
 Vite may choose another local port if `5173` is already in use; the API permits browser requests from `localhost` and `127.0.0.1` on local development ports.
 

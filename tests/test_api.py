@@ -60,6 +60,13 @@ def test_ai_move_passes_selected_model_id_to_loader(monkeypatch):
     assert response.move == "e7e5"
 
 
+def test_qwen_3_epoch_adapter_is_the_default():
+    qwen = next(model for model in api.MODEL_CATALOG if model["id"] == "qwen2.5-1.5b-qlora")
+
+    assert api.MODEL_DIR == Path("models/chesslm-qwen2.5-1.5b-qlora")
+    assert qwen["description"] == "QLoRA · 3 epochs"
+
+
 def test_available_models_requires_adapter_config_and_weights(monkeypatch, tmp_path):
     incomplete_dir = tmp_path / "incomplete"
     incomplete_dir.mkdir()

@@ -136,12 +136,17 @@ def _load_model(args: argparse.Namespace, tokenizer):
             revision=args.model_revision,
             quantization_config=quantization_config,
             device_map={"": torch.cuda.current_device()},
+            use_kernels=False,
         )
         model.config.use_cache = False
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
         target_modules = "all-linear"
     else:
-        model = AutoModelForCausalLM.from_pretrained(args.model_name, revision=args.model_revision)
+        model = AutoModelForCausalLM.from_pretrained(
+            args.model_name,
+            revision=args.model_revision,
+            use_kernels=False,
+        )
         target_modules = ["c_attn", "c_proj"]
         if args.use_lora:
             model.config.use_cache = False
@@ -205,6 +210,7 @@ def main() -> None:
     model, target_modules, quantization = _load_model(args, tokenizer)
 
     train_records = read_jsonl(train_path, args.max_train_examples)
+    
     validation_records = read_jsonl(validation_path, args.max_validation_examples)
     if not train_records or not validation_records:
         raise SystemExit("Training and validation splits must both contain at least one example.")
@@ -213,7 +219,6 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     training_args = TrainingArguments(
         output_dir=str(output_dir),
-        overwrite_output_dir=True,
         num_train_epochs=args.epochs,
         per_device_train_batch_size=args.batch_size,
         per_device_eval_batch_size=args.batch_size,

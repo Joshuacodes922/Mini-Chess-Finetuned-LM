@@ -134,7 +134,7 @@ function App() {
         setSelectedModel((current) => (
           available.some((model) => model.id === current)
             ? current
-            : available.find((model) => model.id === "distilgpt2")?.id || available[0]?.id || ""
+            : available.find((model) => model.id === "qwen2.5-1.5b-qlora")?.id || available[0]?.id || ""
         ));
         setModelsError(available.length ? "" : "No fine-tuned model adapters are available.");
         setApiStatus("online");
